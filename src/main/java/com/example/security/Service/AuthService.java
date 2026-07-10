@@ -2,6 +2,7 @@ package com.example.security.Service;
 
 import com.example.security.Dto.LoginRequest;
 import com.example.security.Dto.RegisterDto;
+import com.example.security.Entity.ROLES;
 import com.example.security.Entity.User;
 import com.example.security.Repository.UserRepo;
 import com.example.security.Security.JwtUtil;
@@ -31,6 +32,7 @@ public class AuthService {
         user.setName(registerUser.getName());
         user.setEmail(registerUser.getEmail());
         user.setPassword(passwordEncoder.encode(registerUser.getPassword()));
+        user.setRole(ROLES.USER);
 
         userRepo.save(user);
 

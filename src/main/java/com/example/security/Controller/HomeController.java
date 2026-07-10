@@ -10,18 +10,33 @@ import java.util.List;
 
 @RestController
 @AllArgsConstructor
-@RequestMapping("protected/api")
-@CrossOrigin("*")
+@RequestMapping("/protected")
 public class HomeController {
 
 
-    @GetMapping("movies")
+    @GetMapping("/movies")
     public ResponseEntity<String[]>  getMovies(){
         String[] movies={"Inception",
                 "Interstellar",
                 "The Dark Knight"};
         System.out.println(movies);
         return ResponseEntity.status(HttpStatus.OK).body(movies);
+    }
+
+
+    @GetMapping("/public")
+    public String publicApi() {
+        return "Public API";
+    }
+
+    @GetMapping("/user")
+    public String userApi() {
+        return "Welcome User";
+    }
+
+    @GetMapping("/admin")
+    public String adminApi() {
+        return "Welcome Admin";
     }
 
 }

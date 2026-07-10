@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @AllArgsConstructor
 @RequestMapping("/auth")
-@CrossOrigin("*")
 public class AuthController {
 
     @Autowired
@@ -25,8 +24,8 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK).body(authService.registerLogin(registerUser));
     }
 
-    @PostMapping("login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest loginRequest){
-        return ResponseEntity.status(HttpStatus.OK).body(authService.login(loginRequest));
+    @PostMapping("/login")
+    public ResponseEntity<?> login( @RequestBody LoginRequest request){
+        return ResponseEntity.ok(authService.login(request));
     }
 }

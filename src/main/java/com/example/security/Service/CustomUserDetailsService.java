@@ -28,7 +28,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                 user.getEmail(),
                 user.getPassword(),
                 List.of(
-                        new SimpleGrantedAuthority(user.getRole())
+                        new SimpleGrantedAuthority(
+                                "ROLE_" + user.getRole().name()
+                        )
                 )
         );
     }

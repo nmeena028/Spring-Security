@@ -1,37 +1,44 @@
 package com.example.security.Security;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.stereotype.Component;
 
-@Component
 @Configuration
-@EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Autowired
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-       return http
-                .csrf(csfr -> csfr.disable())
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
+
+
+        return http
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**")//define the which api are access to all
-                        .permitAll()
-                        .anyRequest()//define all request are authenticated
-                        .authenticated())
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/protected/public").permitAll()
+                        .requestMatchers("/protected/admin").hasRole("ADMIN")
+                        .requestMatchers("/protected/user").hasAnyRole("USER","ADMIN")
+                        .requestMatchers("/protected/movies").authenticated()
+                        .anyRequest().authenticated()
+                )
                 .addFilterBefore(
                         jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class)
-                .build();
+                        UsernamePasswordAuthenticationFilter.class
+                ).build();
     }
 }
