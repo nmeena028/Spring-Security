@@ -1,6 +1,7 @@
 package com.example.security.Controller;
 
 import com.example.security.Dto.LoginRequest;
+import com.example.security.Dto.RefreshTokenRequest;
 import com.example.security.Dto.RegisterDto;
 import com.example.security.Entity.User;
 import com.example.security.Service.AuthService;
@@ -27,5 +28,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login( @RequestBody LoginRequest request){
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(@RequestBody RefreshTokenRequest request){
+        return ResponseEntity.ok(authService.refreshToken(request));
     }
 }

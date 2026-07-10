@@ -1,13 +1,17 @@
 package com.example.security.Service;
 
 import com.example.security.Dto.LoginRequest;
+import com.example.security.Dto.LoginResponse;
+import com.example.security.Dto.RefreshTokenRequest;
 import com.example.security.Dto.RegisterDto;
 import com.example.security.Entity.ROLES;
 import com.example.security.Entity.User;
+import com.example.security.Exception.UserNotFoundException;
 import com.example.security.Repository.UserRepo;
 import com.example.security.Security.JwtUtil;
+import com.example.security.Security.RefreshTokenService;
+
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,14 +19,13 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class AuthService {
 
-    @Autowired
     private final UserRepo userRepo;
 
-    @Autowired
     private final PasswordEncoder passwordEncoder;
 
-    @Autowired
     private final JwtUtil jwtUtil;
+
+    private final RefreshTokenService refreshTokenService;
 
 
     //Register method using RegisterDto
@@ -39,13 +42,41 @@ public class AuthService {
         return "User register Successfully";
     }
 
-    public String login(LoginRequest loginRequest) {
-         User user = userRepo.findByEmail(loginRequest.getEmail()).orElseThrow(()-> new RuntimeException("User Not Found"));
+    public LoginResponse login(LoginRequest loginRequest) {
+         User user = userRepo.findByEmail(loginRequest.getEmail()).orElseThrow(()-> new UserNotFoundException("User Not Found"));
 
          if(!passwordEncoder.matches(loginRequest.getPassword(),user.getPassword())){
              throw new RuntimeException("Invalid Password");
          }
-         return jwtUtil.generateToken(user.getEmail());
+        String accessToken =
+                jwtUtil.generateToken(user.getEmail());
+
+
+        String refreshToken =
+                refreshTokenService.generateRefreshToken();
+
+
+        user.setRefreshToken(refreshToken);
+
+        userRepo.save(user);
+
+
+        return new LoginResponse(
+                accessToken,
+                refreshToken
+        );
+    }
+
+    public String refreshToken(RefreshTokenRequest request){
+
+        User user = userRepo.findByRefreshToken(request.getRefreshToken())
+                .orElseThrow(
+                        () -> new RuntimeException("Invalid Refresh Token")
+                );
+
+
+        return jwtUtil.generateToken(user.getEmail());
+
     }
 
 }
