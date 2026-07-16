@@ -25,6 +25,12 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK).body(authService.registerLogin(registerUser));
     }
 
+        @GetMapping("/home")
+        public String home(){
+
+            return "Google Login Success";
+        }
+
     @PostMapping("/login")
     public ResponseEntity<?> login( @RequestBody LoginRequest request){
         return ResponseEntity.ok(authService.login(request));
