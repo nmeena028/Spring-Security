@@ -1,6 +1,7 @@
 package com.example.security.Security;
 
-import com.example.security.OAuth2.Handler.GoogleOAuth2SuccessHandler;
+import com.example.security.OAuth2.Handler.OAuth2SuccessHandler;
+import com.example.security.OAuth2.Service.GithubOAuth2UserService;
 import com.example.security.OAuth2.Service.GoogleOidcUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +20,9 @@ public class SecurityConfig {
 
     private final GoogleOidcUserService googleOAuth2UserService;
 
-    private final GoogleOAuth2SuccessHandler googleOAuth2SuccessHandler;
+    private final GithubOAuth2UserService githubOAuth2UserService;
+
+    private final OAuth2SuccessHandler customOAuth2SuccessHandler;
 
 
     @Bean
@@ -77,24 +80,16 @@ public class SecurityConfig {
                         .authenticated()
                 )
 
-
-                // Google OAuth2 Login
-//                .oauth2Login(oauth2 -> oauth2
-//                        // Get user details from Google
-//                        .userInfoEndpoint(userInfo ->
-//                                userInfo.userService(customOAuth2UserService))
-//                        // After successful Google login
-//                        .successHandler(customOAuth2SuccessHandler))
                 .oauth2Login(oauth2 -> oauth2
 
-                        .userInfoEndpoint(userInfo ->
+                        .userInfoEndpoint(userInfo -> userInfo
 
-                                userInfo.oidcUserService(googleOAuth2UserService)
+                                // Google (OIDC)
+                                .oidcUserService(googleOAuth2UserService)
 
-                        )
-
-                        .successHandler(googleOAuth2SuccessHandler)
-
+                                // GitHub (OAuth2)
+                                .userService(githubOAuth2UserService)
+                        ).successHandler(customOAuth2SuccessHandler)
                 )
                 // JWT Filter
                 .addFilterBefore(
