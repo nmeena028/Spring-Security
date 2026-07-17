@@ -1,11 +1,10 @@
 package com.example.security.Security;
 
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import com.example.security.OAuth2.Handler.GoogleOAuth2SuccessHandler;
+import com.example.security.OAuth2.Service.GoogleOidcUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -13,11 +12,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @RequiredArgsConstructor
-@EnableMethodSecurity
 public class SecurityConfig {
 
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    private final GoogleOidcUserService googleOAuth2UserService;
+
+    private final GoogleOAuth2SuccessHandler googleOAuth2SuccessHandler;
 
 
     @Bean
@@ -26,40 +28,81 @@ public class SecurityConfig {
 
 
         return http
+
+                // Disable CSRF because we are using JWT
                 .csrf(csrf -> csrf.disable())
+
+
+                // Stateless session for JWT
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
+                                SessionCreationPolicy.IF_REQUIRED
                         )
                 )
+
+
                 .authorizeHttpRequests(auth -> auth
+
+                        // Normal login APIs
                         .requestMatchers("/auth/**").permitAll()
-                        // OAuth2 URLs
-                        .requestMatchers("/oauth2/**", "/login/**").permitAll()
-                        .requestMatchers("/protected/public").permitAll()
-                        .requestMatchers("/protected/admin").hasRole("ADMIN")
-                        .requestMatchers("/protected/user").hasAnyRole("USER","ADMIN")
-                        .requestMatchers("/protected/movies").authenticated()
-                        .anyRequest().authenticated()
-//                        .oauth2Login()
+
+
+                        // OAuth2 endpoints
+                        .requestMatchers(
+                                "/oauth2/**",
+                                "/login/**"
+                        ).permitAll()
+
+
+                        // Public API
+                        .requestMatchers("/protected/public")
+                        .permitAll()
+
+
+                        // Role based APIs
+                        .requestMatchers("/protected/admin")
+                        .hasRole("ADMIN")
+
+
+                        .requestMatchers("/protected/user")
+                        .hasAnyRole("USER", "ADMIN")
+
+
+                        // Login required
+                        .requestMatchers("/protected/movies")
+                        .authenticated()
+
+
+                        .anyRequest()
+                        .authenticated()
                 )
+
+
+                // Google OAuth2 Login
+//                .oauth2Login(oauth2 -> oauth2
+//                        // Get user details from Google
+//                        .userInfoEndpoint(userInfo ->
+//                                userInfo.userService(customOAuth2UserService))
+//                        // After successful Google login
+//                        .successHandler(customOAuth2SuccessHandler))
                 .oauth2Login(oauth2 -> oauth2
-                .successHandler((request, response, authentication) -> {
 
-                    OAuth2User user = (OAuth2User) authentication.getPrincipal();
+                        .userInfoEndpoint(userInfo ->
 
-                    System.out.println("Google Login Successful");
-                    System.out.println("Name : " + user.getAttribute("name"));
-                    System.out.println("Email : " + user.getAttribute("email"));
+                                userInfo.oidcUserService(googleOAuth2UserService)
 
-                    response.sendRedirect("/home");
-                })
-        )
+                        )
 
+                        .successHandler(googleOAuth2SuccessHandler)
 
+                )
+                // JWT Filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
-                ).build();
+                )
+
+
+                .build();
     }
 }
